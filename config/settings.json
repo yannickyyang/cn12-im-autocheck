@@ -1,0 +1,67 @@
+{
+  "opera": {
+    "base_ssrs_url": "http://swgchpocrepp01.mf.win.colpal.com/ReportServer",
+    "po_report_path": "/OPERA Reports/Production/Production Orders",
+    "au_report_path": "/OPERA Reports/Performance/Asset Utilization - Details",
+    "focus_factory": "VI",
+    "timeout_sec": 120,
+    "cntbk_line_ids": [
+      "197",
+      "199",
+      "201",
+      "203",
+      "205",
+      "207",
+      "209",
+      "211",
+      "213",
+      "215",
+      "217",
+      "219",
+      "221",
+      "223",
+      "225",
+      "227",
+      "229",
+      "231",
+      "233",
+      "235",
+      "237",
+      "239",
+      "241",
+      "243",
+      "245",
+      "247",
+      "249",
+      "251",
+      "356",
+      "358"
+    ]
+  },
+  "snowflake": {
+    "account": "colpal-colgatepalmoliveprod",
+    "user": "YANNICK_YANG@COLPAL.COM",
+    "authenticator": "externalbrowser",
+    "warehouse": "SC_VIZ_SMALL_WH",
+    "database": "SC_CUR",
+    "schema": "STG_SAP",
+    "role": "DEVELOPER",
+    "plant": "CN12"
+  },
+  "reconciliation": {
+    "lookback_days": 30,
+    "max_campaign_gap_hours": 72,
+    "float_tolerance_cases": 0.01,
+    "master_data_xlsx": "data/IM_Master Data.xlsx",
+    "master_data_csv": "data/IM_Master_Data_Product_List.csv",
+    "master_data_sheet": "Product List"
+  },
+  "email": {
+    "smtp_server": "smtp.colpal.com",
+    "smtp_port": 25,
+    "sender": "im_autocheck_noreply@colpal.com",
+    "recipients": [
+      "yannick_yang@colpal.com"
+    ]
+  }
+}
