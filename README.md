@@ -1,4 +1,4 @@
-# CN12 Injection Molding: OPERA MES vs. SAP Campaign Reconciliation Tool
+# CN12 Injection Molding: OPERA MES vs. SAP Volume Autocheck Tool
 
 Automated batch/campaign-level production volume reconciliation and email alerting system for CN12 Injection Molding (`CNTBK*` lines), comparing **OPERA MES** (`ProductionCount`) against **Snowflake SAP** (`MATDOC` 101/102 Goods Receipts).
 
