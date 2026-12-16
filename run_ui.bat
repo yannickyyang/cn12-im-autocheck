@@ -1,12 +1,14 @@
 @echo off
-chcp 65001 >nul
-echo ========================================================
-echo   正在启动 CN12 注塑 OPERA vs SAP 产量核对助手...
-echo   启动后浏览器将自动打开操作界面，使用期间请勿关闭此黑框
-echo ========================================================
 cd /d "%~dp0"
-if exist ".venv\Scripts\activate.bat" (
-    call .venv\Scripts\activate.bat
+echo ========================================================
+echo   Starting CN12 IM OPERA vs SAP Reconciliation UI...
+echo   Keep this window open while using the browser UI.
+echo ========================================================
+
+if not exist ".venv\Scripts\python.exe" (
+    echo [INFO] Virtual environment not found. Running setup_env.bat first...
+    call setup_env.bat
 )
-streamlit run app.py
+
+".venv\Scripts\python.exe" -m streamlit run app.py
 pause

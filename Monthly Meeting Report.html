@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VI Department Monthly Meeting - IM Area Machine 交互钻取看板 (2026-12 MTD)</title>
+  <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #ffffff; --navy: #1b365d; --blue: #2b6cb0;
+      --teal: #0d9488; --amber: #d97706; --red: #dc2626; --slate: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif; }
+    body { margin: 0; background: var(--bg); color: #1e293b; }
+    .header {
+      background: linear-gradient(135deg, #1b365d 0%, #254e85 100%);
+      color: #fff; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+    .header .sub { font-size: 12.5px; opacity: 0.88; margin-top: 4px; }
+    .badge { background: rgba(255,255,255,0.16); padding: 6px 12px; border-radius: 6px; font-size: 12px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; padding: 16px 24px 8px;
+    }
+    .kpi {
+      background: var(--card); border-radius: 10px; padding: 12px 15px;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.06); border-left: 4px solid var(--blue);
+    }
+    .kpi.teal { border-left-color: var(--teal); }
+    .kpi.amber { border-left-color: var(--amber); }
+    .kpi.red { border-left-color: var(--red); }
+    .kpi .lbl { font-size: 12px; color: var(--slate); font-weight: 600; }
+    .kpi .val { font-size: 22px; font-weight: 700; color: #0f172a; margin: 4px 0; }
+    .kpi .delta { font-size: 11.5px; font-weight: 600; }
+    .up { color: #059669; } .warn { color: #d97706; } .down { color: #dc2626; }
+    .tabs { display: flex; gap: 8px; padding: 8px 24px 0; border-bottom: 1px solid var(--border); background: #fff; margin-top: 6px; }
+    .tab-btn {
+      padding: 10px 18px; border: none; background: transparent; cursor: pointer;
+      font-size: 13.5px; font-weight: 600; color: var(--slate); border-bottom: 3px solid transparent;
+    }
+    .tab-btn.active { color: var(--navy); border-bottom-color: var(--navy); }
+    .tab-pane { display: none; padding: 16px 24px 28px; }
+    .tab-pane.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; margin-bottom: 16px; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .card {
+      background: var(--card); border-radius: 10px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.06);
+    }
+    .card-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .card-title { font-size: 14.5px; font-weight: 700; color: var(--navy); margin: 0; }
+    .card-hint { font-size: 12px; color: var(--slate); margin-top: 2px; }
+    .ctrl-group button, .ctrl-group select {
+      padding: 5px 11px; font-size: 12px; border: 1px solid var(--border); background: #f8fafc;
+      border-radius: 6px; cursor: pointer; margin-left: 4px; font-weight: 600; color: #334155;
+    }
+    .ctrl-group button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .note-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 16px; font-size: 12.5px; line-height: 1.65; color: #334155;
+    }
+    table.pm-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    table.pm-tbl th, table.pm-tbl td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    table.pm-tbl th { background: #f1f5f9; color: var(--navy); font-weight: 700; }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>VI Department Monthly Meeting — IM Area (Machine Performance)</h1>
+    <div class="sub">统计周期：2026年12月1日 – 12月15日 (MTD) ｜ 跨期对照：2026年10月、11月同期及全月均值 ｜ 覆盖机台：东/中/西区 24 台注塑机</div>
+  </div>
+  <div class="badge">💡 点击图表扇区/图例或切换筛选器可逐层钻取</div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="lbl">12月MTD 成品总产出 (不含内盖)</div>
+    <div class="val">1.549 亿粒</div>
+    <div class="delta up">▲ +15.2% vs 11月同期 (1.344亿)</div>
+  </div>
+  <div class="kpi teal">
+    <div class="lbl">海外出口产出 & 占比</div>
+    <div class="val">4,740 万粒 (30.6%)</div>
+    <div class="delta up">▲ +152.0% vs 11月同期 (泰国占97.5%)</div>
+  </div>
+  <div class="kpi">
+    <div class="lbl">产能利用率 CU (vs 全日历)</div>
+    <div class="val">58.71%</div>
+    <div class="delta up">▲ +11.93 pp vs 11月同期 (46.78%)</div>
+  </div>
+  <div class="kpi teal">
+    <div class="lbl">资产利用率 AU (扣无需求)</div>
+    <div class="val">89.15%</div>
+    <div class="delta up">▲ 超公司80%基准 & 2026B目标(~87.4%)</div>
+  </div>
+  <div class="kpi amber">
+    <div class="lbl">运行效率 OE / 综合损失 UPDT</div>
+    <div class="val">94.51% / 5.49%</div>
+    <div class="delta warn">损失290.0h：堵腔降速占78.3% (227.1h)</div>
+  </div>
+  <div class="kpi red">
+    <div class="lbl">计划维护与换模 (PM+AM+CO)</div>
+    <div class="val">318.25 hrs</div>
+    <div class="delta warn">PM 232.1h (34#/31#/37#) + AM 78.6h</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab(0)">1. 产出大类与去向钻取 (含跨月对照 & 双层盖展开内盖)</button>
+  <button class="tab-btn" onclick="switchTab(1)">2. 产能效率层级与 24 台单机全景 (CU / AU / OE)</button>
+  <button class="tab-btn" onclick="switchTab(2)">3. 坏机损失诊断 (排行/四象限) & 维护计划联动 (PM/AM)</button>
+</div>
+
+<!-- TAB 1 -->
+<div class="tab-pane active" id="tab0">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3 class="card-title">12月MTD 产出三级交互钻取 (大类 → 规格/内盖半成品 → 去向)</h3>
+          <div class="card-hint">点击任意扇区向内展开（点击「双层盖」可查看成品双层盖 vs 配套半成品白色内盖；点击中心返回上一级）</div>
+        </div>
+        <div class="ctrl-group">
+          <button id="btn-fg" class="active" onclick="renderSunburst(false)">仅成品标准口径</button>
+          <button id="btn-all" onclick="renderSunburst(true)">含双层盖内盖半成品</button>
+        </div>
+      </div>
+      <div id="chart-sunburst" style="height:440px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3 class="card-title">六大成品系列：12月MTD 去向堆叠 vs 11月同期总产出对照</h3>
+          <div class="card-hint">柱体为 12月MTD 三大去向堆叠（CDC自用 / 海外出口 / 供中山），红色菱形为 11月前15天同期总产出</div>
+        </div>
+      </div>
+      <div id="chart-cat-mom" style="height:440px;"></div>
+    </div>
+  </div>
+  <div class="note-box">
+    <b>📌 交接班与 MES 对账校准说明：</b>MES 12/1–12/15 合格总产出为 <b>156,944,515 粒</b>；交接班记录表修复 4 处填报/公式异常（<b>23#</b> 货号换行致 1,650 箱未折算粒数 +370.9万粒；<b>28#/26#/30#</b> 部分班次下拉误选立式盖38mm 合计少计 +157.9万粒）后总计 <b>155,311,114 粒</b>（差异仅 1.04%，系 12/15 18:36 导出时中班尚未结班录数）。剔除 <b>13# 白色内盖半成品 441,600 粒（环比 +104.4% 提前备库）</b> 后，全区成品总产出为 <b>154,869,514 粒</b>。
+  </div>
+</div>
+
+<!-- TAB 2 -->
+<div class="tab-pane" id="tab1">
+  <div class="grid-2-eq">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3 class="card-title" id="wf-title">全区 24 台汇总 — 产能时间瀑布图 (Max Capacity → CU → AU → OE)</h3>
+          <div class="card-hint" id="wf-hint">24 台机台全日历总工时 8,510.7h 逐级扣减漏斗</div>
+        </div>
+        <div class="ctrl-group">
+          <select id="wf-mach-sel" onchange="renderWaterfall(this.value)" style="max-width:255px;"></select>
+        </div>
+      </div>
+      <div id="chart-waterfall" style="height:375px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3 class="card-title">跨月半月等效产出结构与机台稼动率 (CU%) 跃升趋势</h3>
+          <div class="card-hint">海外出口放量驱动全区 CU 从 10月 39.2% → 11月 46.8% → 12月MTD 58.7%</div>
+        </div>
+      </div>
+      <div id="chart-trend-combo" style="height:375px;"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">
+      <div>
+        <h3 class="card-title">24 台注塑机单机表现全景（东区10台 / 中区2台 / 西区12台）</h3>
+        <div class="card-hint">悬停任意机台查看：主产产品、标准腔数 vs 实出腔数、标准CT vs 实际CT、AU目标差距</div>
+      </div>
+      <div class="ctrl-group">
+        <button id="mview-time" class="active" onclick="renderMachineView('time')">100% 工时构成视图</button>
+        <button id="mview-au" onclick="renderMachineView('au')">单机 AU% vs 2026B目标</button>
+        <button id="mview-cu" onclick="renderMachineView('cu')">单机 CU% (12月MTD vs 11月全月)</button>
+      </div>
+    </div>
+    <div id="chart-machines" style="height:460px;"></div>
+  </div>
+</div>
+
+<!-- TAB 3 -->
+<div class="tab-pane" id="tab2">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3 class="card-title">UPDT 机台损失拆解与效率诊断 (总计 290.0h)</h3>
+          <div class="card-hint">无跨机台折线；可切换【横向工时排行+单机损失率】与【负荷×损失率四象限气泡图】</div>
+        </div>
+        <div class="ctrl-group">
+          <button id="uview-bar" class="active" onclick="renderUPDTView('bar')">横向堆叠排行</button>
+          <button id="uview-quad" onclick="renderUPDTView('quad')">负荷×损失率象限图</button>
+        </div>
+      </div>
+      <div id="chart-pareto" style="height:440px;"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <h3 class="card-title">计划维护工时分解 (318.25h) & 11—12月重点 PM 跨期联动</h3>
+          <div class="card-hint">PM 集中在 34#/31#/37#/30# 四台专项保养；其余机台为常规周检/月检/清胶 (AM)</div>
+        </div>
+      </div>
+      <div id="chart-pm" style="height:240px;"></div>
+      <table class="pm-tbl">
+        <thead>
+          <tr><th>阶段</th><th>重点机台 & 模具保养任务 (源自 PM 月度计划表)</th><th>对产能与 AU/OE 的实际影响</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>11月已完成</b></td><td><b>29#</b> 年检+H38保养；<b>25#</b> SW2680大保养；<b>35#</b> SW2627大保养</td><td><b>25#</b> 12月零PM满产(CU 95%)；但 <b>29#/35#</b> 12月堵腔与旋不出仍偏高，需复盘保养闭环</td></tr>
+          <tr><td><b>12月上半月</b></td><td><b>34#</b> SW2362+附属保养(102.9h)；<b>31#</b> 年检+E35(85.2h)；<b>37#</b> 121063保养(33.3h)</td><td>拉低 34#(AU 52.9%)、31#(AU 60.0%) 账面AU，但开机 OE 均达 92.4%–97.9%</td></tr>
+          <tr><td><b>12月下半月预告</b></td><td><b>38#</b> 年检+SW2606保养(12/21–25)；中央供料维护(12/25)；SW2052换温控(12/30)</td><td><b>38#</b> 上半月满产供泰国管肩(CU 95.2%)，停机年检前需锁死泰国订单安全库存</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-pane').forEach((p, i) => p.classList.toggle('active', i === idx));
+  window.dispatchEvent(new Event('resize'));
+}
+
+// --- 24 Machines Full Verified Matrix ---
+const mData = [
+  {m:'10#', z:'西区', p:'轻白旋盖', cu:94.84, nov_cu:51.93, au:94.84, tgt:89.0, hist:84.14, oe:96.11, eff:336.33, rl:9.33, brk:4.27, pm:0, am:4.68, nd:0, cav:'96/96', ct:'10.5/10.3s', note:'12/14断水口飞边破11箱；导套残盖多次夹模'},
+  {m:'11#', z:'西区', p:'无排产', cu:0, nov_cu:0, au:null, tgt:88.5, hist:84.18, oe:null, eff:0, rl:0, brk:0, pm:0, am:0, nd:354.61, cav:'-', ct:'-', note:'11-12月均无订单需求待机'},
+  {m:'14#', z:'西区', p:'管肩22mm', cu:41.19, nov_cu:0, au:95.09, tgt:90.0, hist:81.03, oe:95.86, eff:146.05, rl:5.88, brk:0.42, pm:0, am:1.05, nd:201.02, cav:'48/48', ct:'7.6/7.5s', note:'12/13通电重启进系统，13#腔油污拆牙板清洁'},
+  {m:'16#', z:'西区', p:'管肩28mm_Samson', cu:71.35, nov_cu:6.28, au:98.28, tgt:88.7, hist:88.0, oe:99.06, eff:253.03, rl:2.30, brk:0.08, pm:0, am:1.71, nd:97.16, cav:'48.0/48', ct:'7.9/7.8s', note:'运行极稳，AU/OE全区标杆'},
+  {m:'21#', z:'西区', p:'管肩22mm', cu:79.89, nov_cu:62.10, au:98.50, tgt:90.0, hist:91.80, oe:99.33, eff:283.30, rl:1.28, brk:0.61, pm:0, am:2.36, nd:66.98, cav:'64/64', ct:'8.8/8.8s', note:'供泰国+CDC主力，AU全区第1 (98.5%)'},
+  {m:'23#', z:'西区', p:'管肩38mm', cu:40.54, nov_cu:47.88, au:97.47, tgt:90.0, hist:93.88, oe:98.22, eff:143.74, rl:2.55, brk:0.04, pm:0, am:0.93, nd:207.14, cav:'64/64', ct:'9.2/9.0s', note:'运行稳定；交接班表货号换行致公式漏算粒数已修复'},
+  {m:'24#', z:'西区', p:'管肩35mm(72腔模)', cu:73.08, nov_cu:38.67, au:93.51, tgt:85.0, hist:60.34, oe:93.92, eff:259.16, rl:3.41, brk:13.36, pm:0, am:1.22, nd:77.46, cav:'72/72', ct:'9.2/9.0s', note:'纯故障停机全区第1(13.4h)：12/13中班死泵无法开启+气管漏气'},
+  {m:'25#', z:'西区', p:'管肩35mm', cu:94.97, nov_cu:57.35, au:94.97, tgt:85.0, hist:82.99, oe:96.39, eff:336.79, rl:12.30, brk:0.30, pm:0, am:5.22, nd:0, cav:'126.6/128', ct:'9.77/9.5s', note:'11月SW2680大保养后12月满产供泰国；堵1.4腔+CT略慢0.27s'},
+  {m:'33#', z:'西区', p:'管肩28mm', cu:15.64, nov_cu:52.67, au:95.41, tgt:88.0, hist:90.16, oe:97.37, eff:55.44, rl:1.42, brk:0.08, pm:0, am:1.07, nd:296.50, cav:'126/128', ct:'9.5/9.5s', note:'12/5完成计划停机待命；开机期间更换漏水水接头'},
+  {m:'34#', z:'西区', p:'蝴蝶盖', cu:34.91, nov_cu:79.05, au:52.90, tgt:85.0, hist:86.17, oe:97.86, eff:123.80, rl:2.23, brk:0.47, pm:102.94, am:4.50, nd:120.58, cav:'128/128', ct:'13.18/13.0s', note:'12/7-11执行SW2362模具+附属设备大保养(102.9h)，实际开机OE达97.9%'},
+  {m:'35#', z:'西区', p:'蝴蝶盖', cu:43.85, nov_cu:33.72, au:85.39, tgt:85.0, hist:85.33, oe:89.31, eff:155.51, rl:15.21, brk:3.40, pm:0, am:7.78, nd:172.50, cav:'124.5/128', ct:'13.15/13.0s', note:'开盖异常堵3.5腔+17组断水口破27箱+多次夹模旋不出盖'},
+  {m:'38#', z:'西区', p:'管肩35mm', cu:95.25, nov_cu:77.03, au:95.25, tgt:90.0, hist:92.65, oe:96.90, eff:337.76, rl:9.00, brk:1.79, pm:0, am:6.06, nd:0, cav:'126.5/128', ct:'9.6/9.5s', note:'CU全区第1(95.2%)；偶发夹模与中央供料泵盖松动；12/21起安排年检'},
+  {m:'32#', z:'中区', p:'管肩35mm', cu:95.19, nov_cu:81.94, au:95.50, tgt:88.0, hist:88.16, oe:97.01, eff:337.56, rl:9.27, brk:1.11, pm:0, am:5.52, nd:1.14, cav:'127.6/128', ct:'9.7/9.5s', note:'高负荷主力机台；45#烧黑/H139注不满堵1-2腔+12/15供料泵漏气'},
+  {m:'39#', z:'中区', p:'轻白旋盖', cu:62.69, nov_cu:18.99, au:86.14, tgt:89.3, hist:90.04, oe:87.59, eff:222.29, rl:26.60, brk:4.89, pm:0, am:4.27, nd:96.55, cav:'94/96', ct:'8.1/7.5s', note:'OE全区最低(87.6%)：冷却调长致CT慢0.6s+频繁夹模+73#穿孔堵腔'},
+  {m:'13#', z:'东区', p:'白色内盖(半成品)', cu:34.34, nov_cu:13.89, au:97.25, tgt:89.0, hist:89.84, oe:99.50, eff:121.78, rl:0.52, brk:0.08, pm:0, am:2.71, nd:229.38, cav:'16/16', ct:'16.0/16.0s', note:'双层盖半成品备库(+104% MoM)，OE高达99.5%'},
+  {m:'15#', z:'东区', p:'大旋盖', cu:54.24, nov_cu:42.11, au:89.19, tgt:88.0, hist:89.56, oe:89.73, eff:192.34, rl:20.74, brk:1.26, pm:0, am:1.14, nd:138.97, cav:'32/32', ct:'14.13/12.4s', note:'浇注口凸出及拉丝，冷却调至8s致实际周期14.13s慢于标准12.4s'},
+  {m:'20#', z:'东区', p:'立式盖35mm', cu:46.71, nov_cu:60.96, au:89.03, tgt:88.0, hist:80.15, oe:92.35, eff:165.64, rl:10.80, brk:2.91, pm:0, am:6.70, nd:168.55, cav:'23/24', ct:'11.0/11.0s', note:'含换模转色CO 5.53h；堵1腔+12/11调机爆油管及转盘卡盖'},
+  {m:'26#', z:'东区', p:'轻白旋盖', cu:59.21, nov_cu:74.60, au:90.46, tgt:88.0, hist:86.29, oe:92.11, eff:209.95, rl:16.55, brk:1.42, pm:0, am:4.02, nd:122.51, cav:'140.3/144', ct:'7.4/7.0s', note:'出口泰国主力；内飞边/注不满堵3.7腔+CT慢0.4s+真空管粉尘堵'},
+  {m:'28#', z:'东区', p:'蝴蝶盖', cu:92.95, nov_cu:52.05, au:93.09, tgt:83.0, hist:84.29, oe:95.89, eff:329.60, rl:5.30, brk:8.83, pm:0, am:10.33, nd:0.56, cav:'128/128', ct:'13.23/13.0s', note:'顶替34#满产运行；耳仔飞边跟进+混料机滤网堵+超压报警'},
+  {m:'29#', z:'东区', p:'立式盖38mm', cu:69.53, nov_cu:51.82, au:87.24, tgt:86.0, hist:81.32, oe:88.12, eff:246.57, rl:28.74, brk:4.51, pm:0, am:2.68, nd:71.98, cav:'44.5/48', ct:'11.0/11.0s', note:'总损失全区第1(33.2h)：实出44.5/48腔(堵3.5腔)+压盖机过载+震盘补焊'},
+  {m:'30#', z:'东区', p:'立式盖35mm', cu:67.86, nov_cu:57.54, au:86.38, tgt:86.0, hist:82.46, oe:91.28, eff:240.64, rl:20.65, brk:2.33, pm:10.67, am:4.27, nd:76.03, cav:'45.7/48', ct:'11.0/11.0s', note:'实出45.7/48腔(堵2.3腔)+顶针监控连续报警+模具/压盖机月检10.7h'},
+  {m:'31#', z:'东区', p:'立式盖35mm', cu:41.86, nov_cu:18.62, au:59.99, tgt:86.0, hist:77.37, oe:92.43, eff:148.45, rl:7.26, brk:4.90, pm:85.21, am:1.51, nd:107.15, cav:'47.2/48', ct:'11.0/11.0s', note:'12/1-4执行31#年检+E35保养(85.2h)；复产后15#型芯崩堵腔+导轨卡盖'},
+  {m:'37#', z:'东区', p:'立式盖35mm', cu:85.18, nov_cu:62.60, au:85.18, tgt:86.0, hist:77.37, oe:94.95, eff:302.05, rl:13.23, brk:2.82, pm:33.27, am:3.22, nd:0, cav:'47/48', ct:'11.0/11.0s', note:'零无需求高负荷；12/14启动121063模具PM(33.3h)+前期更换抽料卡'},
+  {m:'40#', z:'东区', p:'双层盖(成品)', cu:13.79, nov_cu:13.30, au:87.58, tgt:85.0, hist:73.00, oe:89.76, eff:48.89, rl:2.59, brk:2.99, pm:0, am:1.17, nd:298.79, cav:'24/24', ct:'20.0/20.0s', note:'小批量排产；12/8开机5#热咀堵及机械手吸盘吸盖异常，调温后恢复'}
+];
+
+// --- TAB 1 DATA: Sunburst Drill-down ---
+function renderSunburst(includeSemi) {
+  document.getElementById('btn-fg').classList.toggle('active', !includeSemi);
+  document.getElementById('btn-all').classList.toggle('active', includeSemi);
+
+  const items = [
+    ['管肩系列', '管肩35mm', 'CDC自用 (35mm)', 30555900, '24#,25#,32#,38# | P18129543可回收料'],
+    ['管肩系列', '管肩35mm', '出口泰国 (35mm)', 25293600, '25#,38# | P18807930供泰国可回收料'],
+    ['管肩系列', '管肩22mm', 'CDC自用 (22mm)', 6592902, '14#,21# | P18133247回收料'],
+    ['管肩系列', '管肩22mm', '出口泰国 (22mm)', 4017315, '21# | P18808431出口泰国'],
+    ['管肩系列', '管肩28mm(含Samson)', 'CDC自用 (28mm)', 8327178, '16#,33# | P18132664可回收料'],
+    ['管肩系列', '管肩38mm', 'CDC自用 (38mm)', 3709200, '23# | P18132481可回收料(已修复箱数折算)'],
+    ['轻白旋盖', '轻白旋盖(标准)', 'CDC自用 (轻白盖)', 24228000, '10#,26#,39# | CDC P18123391'],
+    ['轻白旋盖', '轻白旋盖(标准)', '出口泰国 (轻白盖)', 12600000, '26# | P18125311出口泰国'],
+    ['蝴蝶盖', '蝴蝶盖(标准)', 'CDC自用 (蝴蝶盖)', 13939530, '28#,34#,35# | P18123389'],
+    ['蝴蝶盖', '蝴蝶盖(标准)', '供中山 (蝴蝶盖)', 7800540, '28#,35# | 中山 P18123405'],
+    ['立式盖系列', '立式盖35mm', 'CDC自用 (立35)', 6935401, '20#,30#,37# | CDC P18123392'],
+    ['立式盖系列', '立式盖35mm', '供中山 (立35)', 2206050, '31# | 中山 P18123407'],
+    ['立式盖系列', '立式盖35mm', '出口泰国 (立35)', 1708113, '37# | P18126436出口泰国'],
+    ['立式盖系列', '立式盖35mm', '出口紫/金色 (立35)', 911834, '20# | P18140300/445'],
+    ['立式盖系列', '立式盖35mm', '出口巴基斯坦 (立35)', 250019, '30# | P18126438'],
+    ['立式盖系列', '立式盖38mm', '出口泰国 (立38)', 2618000, '29# | 泰国 P18126437'],
+    ['立式盖系列', '立式盖38mm', 'CDC自用 (立38)', 1249500, '29# | CDC P18123393'],
+    ['大旋盖', '大旋盖35D', 'CDC自用 (大旋盖)', 895200, '15# | CDC P18123390'],
+    ['大旋盖', '大旋盖35D', '供中山 (大旋盖)', 840000, '15# | 中山 P18123406'],
+    ['双层盖', '双层盖(成品-40#)', 'CDC自用 (双层盖成品)', 191232, '40# | P18140082 (环比-6.2%)']
+  ];
+  if (includeSemi) {
+    items.push(['双层盖', '白色内盖(半成品-13#)', '配套半成品备库(13#)', 441600, '13# | P18140072 双层盖内盖半成品 (环比+104.4%)']);
+  }
+
+  const rootLbl = includeSemi ? '12月MTD总注塑件' : '12月MTD成品总计';
+  const ids = [rootLbl], labels = [rootLbl], parents = [''], values = [0], texts = ['点击任意大类逐层展开明细'];
+  const catSum = {}, specSum = {};
+
+  items.forEach(([c, s, d, q]) => {
+    catSum[c] = (catSum[c] || 0) + q;
+    specSum[c + '|' + s] = (specSum[c + '|' + s] || 0) + q;
+    values[0] += q;
+  });
+
+  Object.entries(catSum).forEach(([c, q]) => {
+    ids.push(c); labels.push(c); parents.push(rootLbl); values.push(q);
+    texts.push(c === '双层盖' && !includeSemi ? '成品19.1万粒（切换右上按钮可展开内盖半成品44.2万粒）' : '点击展开细分规格与去向');
+  });
+  Object.entries(specSum).forEach(([k, q]) => {
+    const [c, s] = k.split('|');
+    ids.push(k); labels.push(s); parents.push(c); values.push(q);
+    texts.push('点击展开客户去向与机台货号');
+  });
+  items.forEach(([c, s, d, q, info]) => {
+    ids.push(c + '|' + s + '|' + d); labels.push(d); parents.push(c + '|' + s); values.push(q); texts.push(info);
+  });
+
+  Plotly.newPlot('chart-sunburst', [{
+    type: 'sunburst', ids, labels, parents, values, customdata: texts, branchvalues: 'total',
+    maxdepth: 2,
+    hovertemplate: '<b>%{label}</b><br>产量: %{value:,.0f} 粒 (占上级 %{percentParent:.1%})<br>%{customdata}<extra></extra>',
+    textinfo: 'label+percent parent',
+    insidetextorientation: 'horizontal',
+    marker: { line: { width: 1.5, color: '#fff' } }
+  }], {
+    margin: { t: 10, l: 10, r: 10, b: 10 },
+    colorway: ['#1b365d', '#0d9488', '#2b6cb0', '#d97706', '#6366f1', '#dc2626']
+  }, { responsive: true, displayModeBar: false });
+}
+
+// --- TAB 1 RIGHT: Category Stacked Bar + Nov MoM ---
+const cats = ['双层盖(成品)', '大旋盖', '立式盖系列', '蝴蝶盖', '轻白旋盖', '管肩系列'];
+const cdc_v = [19.12, 89.52, 818.49, 1393.95, 2422.80, 4918.52];
+const exp_v = [0, 0, 548.80, 0, 1260.00, 2931.09];
+const zs_v  = [0, 84.00, 220.61, 780.05, 0, 0];
+const nov15 = [20.39, 168.72, 1252.76, 2640.99, 2942.40, 6413.14];
+const momTxt = ['-6.2% (内盖+104%)', '+2.8%', '+26.8%', '-17.7% (34#大保养)', '+25.2%', '+22.4%'];
+
+Plotly.newPlot('chart-cat-mom', [
+  { name: 'CDC自用 (62.4%)', type: 'bar', orientation: 'h', y: cats, x: cdc_v, marker: { color: '#1b365d' },
+    hovertemplate: '<b>%{y} - CDC自用</b>: %{x:,.1f} 万粒<extra></extra>' },
+  { name: '海外出口 (30.6%)', type: 'bar', orientation: 'h', y: cats, x: exp_v, marker: { color: '#0d9488' },
+    hovertemplate: '<b>%{y} - 海外出口</b>: %{x:,.1f} 万粒<extra></extra>' },
+  { name: '供中山 (7.0%)', type: 'bar', orientation: 'h', y: cats, x: zs_v, marker: { color: '#f59e0b' },
+    text: momTxt, textposition: 'outside', cliponaxis: false,
+    hovertemplate: '<b>%{y} - 供中山</b>: %{x:,.1f} 万粒<extra></extra>' },
+  { name: '11月同期总产出 (11/1-15)', type: 'scatter', mode: 'markers', y: cats, x: nov15,
+    marker: { symbol: 'diamond', size: 11, color: '#dc2626', line: { color: '#fff', width: 1.5 } },
+    hovertemplate: '<b>%{y} - 11月同期</b>: %{x:,.1f} 万粒<extra></extra>' }
+], {
+  barmode: 'stack', margin: { t: 28, l: 95, r: 115, b: 40 },
+  legend: { orientation: 'h', y: 1.1 },
+  xaxis: { title: '产量 (万粒)', gridcolor: '#eef2f6', range: [0, 9300] },
+  yaxis: { automargin: true }
+}, { responsive: true, displayModeBar: false });
+
+// --- TAB 2 LEFT: Capacity Time Waterfall (with Fleet / Zone / Individual Machine Selector) ---
+function initWaterfallSelector() {
+  const sel = document.getElementById('wf-mach-sel');
+  const zones = ['东区', '中区', '西区'];
+  let html = `
+    <optgroup label="总体与分区汇总">
+      <option value="ALL">全区 24 台汇总 (CU 58.7% | AU 89.1% | OE 94.5%)</option>
+      <option value="ZONE_东区">东区汇总 (10台)</option>
+      <option value="ZONE_中区">中区汇总 (2台)</option>
+      <option value="ZONE_西区">西区汇总 (12台)</option>
+    </optgroup>`;
+  zones.forEach(z => {
+    const list = mData.filter(d => d.z === z).sort((a, b) => parseInt(a.m) - parseInt(b.m));
+    html += `<optgroup label="${z} 单台机台">`;
+    list.forEach(d => {
+      const tag = d.au !== null ? `AU ${d.au.toFixed(1)}% | OE ${d.oe.toFixed(1)}%` : '无排产待机';
+      html += `<option value="${d.m}">${d.m} ${d.p} (${tag})</option>`;
+    });
+    html += `</optgroup>`;
+  });
+  sel.innerHTML = html;
+}
+
+function renderWaterfall(key) {
+  key = key || 'ALL';
+  let sub, label, hint;
+  if (key === 'ALL') {
+    sub = mData;
+    label = '全区 24 台汇总';
+    hint = '24 台机台全日历总工时 8,510.7h 逐级扣减漏斗';
+  } else if (key.startsWith('ZONE_')) {
+    const z = key.replace('ZONE_', '');
+    sub = mData.filter(d => d.z === z);
+    label = `${z}汇总 (${sub.length}台)`;
+    hint = `${z} ${sub.length} 台注塑机 12月MTD 产能工时逐级扣减`;
+  } else {
+    sub = mData.filter(d => d.m === key);
+    const item = sub[0];
+    label = `${item.m} (${item.z} · ${item.p})`;
+    hint = `实出/标准腔: ${item.cav} | 实际/标准CT: ${item.ct} | 备注: ${item.note}`;
+  }
+
+  const tot = +(sub.length * 354.61).toFixed(2);
+  const nd  = +sub.reduce((s, d) => s + d.nd, 0).toFixed(2);
+  const pa  = +Math.max(0, tot - nd).toFixed(2);
+  const eff = +sub.reduce((s, d) => s + d.eff, 0).toFixed(2);
+  const rl  = +sub.reduce((s, d) => s + d.rl, 0).toFixed(2);
+  const brk = +sub.reduce((s, d) => s + d.brk, 0).toFixed(2);
+  const pra = +(eff + rl + brk).toFixed(2);
+  const pd  = +Math.max(0, pa - pra).toFixed(2);
+  const pm  = +sub.reduce((s, d) => s + d.pm, 0).toFixed(2);
+  const amOther = +Math.max(0, pd - pm).toFixed(2);
+
+  const cu = tot > 0 ? (eff / tot * 100) : 0;
+  const au = pa > 0 ? (eff / pa * 100) : null;
+  const oe = pra > 0 ? (eff / pra * 100) : null;
+  const ndPct = tot > 0 ? (nd / tot * 100) : 0;
+  const paPct = tot > 0 ? (pa / tot * 100) : 0;
+  const praPct = tot > 0 ? (pra / tot * 100) : 0;
+  const brkPct = pra > 0 ? (brk / pra * 100) : 0;
+  const rlPct = pra > 0 ? (rl / pra * 100) : 0;
+
+  document.getElementById('wf-title').textContent = `${label} — 产能时间瀑布图 (Max Capacity → CU → AU → OE)`;
+  document.getElementById('wf-hint').textContent = hint;
+
+  const fmtH = v => v >= 1000 ? Math.round(v).toLocaleString() + 'h' : v.toFixed(1) + 'h';
+  const pmTxt = pm > 0 ? `PM${pm.toFixed(0)}/AM${amOther.toFixed(0)}` : `AM/CO ${pd.toFixed(1)}h`;
+  const auTxt = au !== null ? `${au.toFixed(1)}%` : '-';
+  const oeTxt = oe !== null ? `${oe.toFixed(1)}%` : '-';
+
+  const texts = [
+    `${fmtH(tot)}<br>(100%)`,
+    nd > 0 ? `-${fmtH(nd)}<br>(-${ndPct.toFixed(1)}%)` : '0h',
+    `${fmtH(pa)}<br>(${paPct.toFixed(1)}%)`,
+    pd > 0 ? `-${fmtH(pd)}<br>(${pmTxt})` : '0h',
+    `${fmtH(pra)}<br>(${praPct.toFixed(1)}%)`,
+    brk > 0 ? `-${fmtH(brk)}<br>(${brkPct.toFixed(1)}% OE损)` : '0h',
+    rl > 0 ? `-${fmtH(rl)}<br>(${rlPct.toFixed(1)}% OE损)` : '0h',
+    `${fmtH(eff)}<br>CU ${cu.toFixed(1)}%<br>AU ${auTxt}<br>OE ${oeTxt}`
+  ];
+
+  const hoverDetails = [
+    `全日历最大可用工时: ${tot.toFixed(2)}h`,
+    `无需求/外部停机: -${nd.toFixed(2)}h (占全日历 ${ndPct.toFixed(1)}%)`,
+    `工厂可排产时间 (AU分母): ${pa.toFixed(2)}h`,
+    `计划维护与换模: -${pd.toFixed(2)}h (专项PM ${pm.toFixed(1)}h / 日常AM+换模 ${amOther.toFixed(1)}h)`,
+    `生产可用时间 (OE分母): ${pra.toFixed(2)}h`,
+    `纯故障停机: -${brk.toFixed(2)}h (占生产可用 ${brkPct.toFixed(2)}%)`,
+    `堵腔/降速损失: -${rl.toFixed(2)}h (占生产可用 ${rlPct.toFixed(2)}%)`,
+    `等效满产工时: ${eff.toFixed(2)}h<br>CU: ${cu.toFixed(2)}% | AU: ${auTxt} | OE: ${oeTxt}`
+  ];
+
+  Plotly.newPlot('chart-waterfall', [{
+    type: 'waterfall',
+    x: ['全日历时间<br>Max Cap', '无需求/外部<br>No Demand', '工厂可排产<br>Plant Avail', '计划维护/换模<br>PM+AM+CO', '生产可用时间<br>Prod Avail', '纯故障停机<br>Breakdown', '堵腔/降速<br>Rate Loss', '等效满产<br>Effective'],
+    measure: ['absolute', 'relative', 'total', 'relative', 'total', 'relative', 'relative', 'total'],
+    y: [tot, -nd, 0, -pd, 0, -brk, -rl, 0],
+    text: texts,
+    customdata: hoverDetails,
+    hovertemplate: '<b>%{x}</b><br>%{customdata}<extra></extra>',
+    textposition: 'outside',
+    constraintext: 'none',
+    textfont: { size: 10.5, color: '#1e293b' },
+    cliponaxis: false,
+    connector: { line: { color: '#94a3b8', dash: 'dot' } },
+    totals: { marker: { color: '#1b365d' } },
+    decreasing: { marker: { color: '#e11d48' } },
+    increasing: { marker: { color: '#0d9488' } }
+  }], {
+    margin: { t: 45, l: 55, r: 22, b: 52 },
+    yaxis: { title: '工时 (Hours)', range: [0, tot * 1.28], gridcolor: '#eef2f6' }
+  }, { responsive: true, displayModeBar: false });
+}
+
+// --- TAB 2 RIGHT: Cross-Month Combo (Output Stack + CU% Line) ---
+const periods = ['10月前15天<br>(同期)', '11月半月均值<br>(全月折算)', '11月前15天<br>(上月同期)', '12月前15天<br>(本月MTD)'];
+Plotly.newPlot('chart-trend-combo', [
+  { name: 'CDC自用', type: 'bar', x: periods, y: [9066.0, 10166.3, 9953.0, 9662.4], marker: { color: '#1b365d' } },
+  { name: '海外出口', type: 'bar', x: periods, y: [1174.7, 1475.8, 1880.9, 4739.9], marker: { color: '#0d9488' } },
+  { name: '供中山', type: 'bar', x: periods, y: [736.0, 1013.8, 1604.5, 1084.7], marker: { color: '#f59e0b' } },
+  { name: '机台稼动率 CU%', type: 'scatter', mode: 'lines+markers+text', x: periods, y: [39.18, 43.96, 46.78, 58.71],
+    yaxis: 'y2', text: ['39.2%', '44.0%', '46.8%', '58.7%'], textposition: 'top center',
+    line: { color: '#dc2626', width: 3 }, marker: { size: 9, color: '#dc2626' } }
+], {
+  barmode: 'stack', margin: { t: 30, l: 55, r: 55, b: 45 },
+  legend: { orientation: 'h', y: 1.12 },
+  yaxis: { title: '成品总产出 (万粒)', gridcolor: '#eef2f6', range: [0, 18500] },
+  yaxis2: { title: 'CU 产能利用率 (%)', overlaying: 'y', side: 'right', range: [0, 75], showgrid: false }
+}, { responsive: true, displayModeBar: false });
+
+// --- TAB 2 BOTTOM: 24 Machines View ---
+function renderMachineView(mode) {
+  ['time', 'au', 'cu'].forEach(k => document.getElementById('mview-' + k).classList.toggle('active', k === mode));
+  const lbls = mData.map(d => `${d.m}(${d.z})`);
+  const hoverExtra = mData.map(d => `产品: ${d.p}<br>实出/标准腔数: ${d.cav} | 实际/标准CT: ${d.ct}<br>备注: ${d.note}`);
+
+  if (mode === 'time') {
+    const tot = 354.61;
+    Plotly.newPlot('chart-machines', [
+      { name: '等效满产 (CU%)', type: 'bar', x: lbls, y: mData.map(d => +(d.eff/tot*100).toFixed(1)), customdata: hoverExtra, marker: { color: '#1b365d' }, hovertemplate: '<b>%{x} 满产</b>: %{y}%<br>%{customdata}<extra></extra>' },
+      { name: '堵腔/降速损失', type: 'bar', x: lbls, y: mData.map(d => +(d.rl/tot*100).toFixed(1)), marker: { color: '#f59e0b' } },
+      { name: '纯故障停机', type: 'bar', x: lbls, y: mData.map(d => +(d.brk/tot*100).toFixed(1)), marker: { color: '#dc2626' } },
+      { name: '计划大保养 (PM)', type: 'bar', x: lbls, y: mData.map(d => +(d.pm/tot*100).toFixed(1)), marker: { color: '#6366f1' } },
+      { name: '日常维护/换模 (AM+CO)', type: 'bar', x: lbls, y: mData.map(d => +(d.am/tot*100).toFixed(1)), marker: { color: '#38bdf8' } },
+      { name: '无需求待机', type: 'bar', x: lbls, y: mData.map(d => +(d.nd/tot*100).toFixed(1)), marker: { color: '#cbd5e1' } }
+    ], {
+      barmode: 'stack', margin: { t: 30, l: 50, r: 20, b: 65 },
+      legend: { orientation: 'h', y: 1.11 },
+      yaxis: { title: '占全日历时间比例 (%)', range: [0, 100] }
+    }, { responsive: true, displayModeBar: false });
+  } else if (mode === 'au') {
+    const act = mData.filter(d => d.au !== null);
+    const xl = act.map(d => `${d.m}(${d.z})`);
+    Plotly.newPlot('chart-machines', [
+      { name: '12月MTD 实际 AU%', type: 'bar', x: xl, y: act.map(d => d.au),
+        marker: { color: act.map(d => d.pm > 20 ? '#6366f1' : (d.au < d.tgt ? '#dc2626' : '#0d9488')) },
+        customdata: act.map(d => `${d.p} | OE: ${d.oe}%<br>腔数:${d.cav} CT:${d.ct}<br>${d.note}`),
+        hovertemplate: '<b>%{x}</b> AU: %{y:.2f}%<br>%{customdata}<extra></extra>' },
+      { name: '12月MTD 开机运行效率 OE% (扣PM)', type: 'scatter', mode: 'markers', x: xl, y: act.map(d => d.oe),
+        marker: { size: 8, color: '#1b365d', symbol: 'circle' } },
+      { name: '2026B Rate Routing 目标 AU%', type: 'scatter', mode: 'lines+markers', x: xl, y: act.map(d => d.tgt),
+        line: { color: '#d97706', width: 2, dash: 'dash' }, marker: { size: 6 } }
+    ], {
+      margin: { t: 30, l: 50, r: 20, b: 65 }, legend: { orientation: 'h', y: 1.11 },
+      yaxis: { title: '效率百分比 (%)', range: [40, 105], gridcolor: '#eef2f6' }
+    }, { responsive: true, displayModeBar: false });
+  } else {
+    Plotly.newPlot('chart-machines', [
+      { name: '11月全月平均 CU%', type: 'bar', x: lbls, y: mData.map(d => d.nov_cu), marker: { color: '#94a3b8' } },
+      { name: '12月MTD 实际 CU%', type: 'bar', x: lbls, y: mData.map(d => d.cu), marker: { color: '#1b365d' },
+        customdata: hoverExtra, hovertemplate: '<b>%{x} 12月CU</b>: %{y:.1f}%<br>%{customdata}<extra></extra>' }
+    ], {
+      barmode: 'group', margin: { t: 30, l: 50, r: 20, b: 65 }, legend: { orientation: 'h', y: 1.11 },
+      yaxis: { title: '机台稼动率 CU (%)', range: [0, 105], gridcolor: '#eef2f6' }
+    }, { responsive: true, displayModeBar: false });
+  }
+}
+
+// --- TAB 3 LEFT: UPDT Diagnostic (No Cross-Machine Line) ---
+function renderUPDTView(mode) {
+  ['bar', 'quad'].forEach(k => document.getElementById('uview-' + k).classList.toggle('active', k === mode));
+  const act = mData.filter(d => (d.eff + d.rl + d.brk) > 0).map(d => {
+    const loss = +(d.rl + d.brk).toFixed(2);
+    const prodAvail = +(d.eff + d.rl + d.brk).toFixed(2);
+    const updtPct = +(100 - d.oe).toFixed(2);
+    return { ...d, loss, prodAvail, updtPct };
+  });
+
+  if (mode === 'bar') {
+    const topList = [...act].sort((a, b) => b.loss - a.loss).slice(0, 14).reverse();
+    const yLabels = topList.map(d => `${d.m} ${d.p.replace('(半成品)','*').slice(0,6)}`);
+    const rightTags = topList.map(d => `${d.loss.toFixed(1)}h (${d.updtPct.toFixed(1)}% ${d.updtPct > 5.49 ? '▲偏高' : '✓稳'})`);
+
+    Plotly.newPlot('chart-pareto', [
+      {
+        name: '堵腔/降速损失 (227.1h)', type: 'bar', orientation: 'h',
+        y: yLabels, x: topList.map(d => d.rl), marker: { color: '#f59e0b' },
+        customdata: topList.map(d => `${d.p} (${d.z}) | 单机损失率: ${d.updtPct}% (OE: ${d.oe}%)<br>实出/标准腔: ${d.cav} | 实际/标准CT: ${d.ct}<br>交接班根因: ${d.note}`),
+        hovertemplate: '<b>%{y} — 堵腔/降速损失</b>: %{x:.2f} hrs<br>%{customdata}<extra></extra>'
+      },
+      {
+        name: '纯故障停机 (62.9h)', type: 'bar', orientation: 'h',
+        y: yLabels, x: topList.map(d => d.brk), marker: { color: '#dc2626' },
+        text: rightTags, textposition: 'outside', cliponaxis: false,
+        textfont: { size: 11, color: topList.map(d => d.updtPct > 5.49 ? '#dc2626' : '#0f766e') },
+        customdata: topList.map(d => `总损失: ${d.loss.toFixed(2)}h | 生产可用工时: ${d.prodAvail.toFixed(1)}h<br>交接班根因: ${d.note}`),
+        hovertemplate: '<b>%{y} — 纯故障停机</b>: %{x:.2f} hrs<br>%{customdata}<extra></extra>'
+      }
+    ], {
+      barmode: 'stack', margin: { t: 30, l: 95, r: 125, b: 42 },
+      legend: { orientation: 'h', y: 1.09 },
+      xaxis: { title: '损失工时 (Hours) — 右侧括号为单机 UPDT 损失率%', range: [0, 44], gridcolor: '#eef2f6' },
+      yaxis: { automargin: true }
+    }, { responsive: true, displayModeBar: false });
+  } else {
+    const grpRateHi = act.filter(d => d.brk <= d.rl && d.updtPct > 5.49);
+    const grpBrk = act.filter(d => d.brk > d.rl);
+    const grpHealthy = act.filter(d => d.brk <= d.rl && d.updtPct <= 5.49);
+
+    const makeTrace = (arr, name, color) => ({
+      name, type: 'scatter', mode: 'markers+text',
+      x: arr.map(d => d.prodAvail), y: arr.map(d => d.updtPct),
+      text: arr.map(d => d.m), textposition: 'top center',
+      marker: { size: arr.map(d => Math.max(10, Math.sqrt(d.loss) * 7.5)), color, opacity: 0.85, line: { color: '#fff', width: 1.5 } },
+      customdata: arr.map(d => `${d.p} (${d.z})<br>总损失: <b>${d.loss}h</b> (堵腔降速 ${d.rl}h + 纯故障 ${d.brk}h)<br>腔数: ${d.cav} | CT: ${d.ct}<br>根因: ${d.note}`),
+      hovertemplate: '<b>%{text}</b> — 损失率: <b>%{y:.2f}%</b> | 可用工时: %{x:.1f}h<br>%{customdata}<extra></extra>'
+    });
+
+    Plotly.newPlot('chart-pareto', [
+      makeTrace(grpRateHi, '堵腔/降速主导 (>5.49%)', '#f59e0b'),
+      makeTrace(grpBrk, '纯故障主导 (24#/28#/40#)', '#dc2626'),
+      makeTrace(grpHealthy, '稳健低损机台 (≤5.49%)', '#0d9488')
+    ], {
+      margin: { t: 32, l: 55, r: 25, b: 45 }, legend: { orientation: 'h', y: 1.11 },
+      xaxis: { title: '生产可用工时 (Hours)', range: [25, 380], gridcolor: '#eef2f6' },
+      yaxis: { title: '单机 UPDT 损失率 (%)', range: [-0.5, 14.2], gridcolor: '#eef2f6' },
+      shapes: [
+        { type: 'line', x0: 25, x1: 380, y0: 5.49, y1: 5.49, line: { color: '#dc2626', width: 1.5, dash: 'dash' } },
+        { type: 'line', x0: 253.8, x1: 253.8, y0: -0.5, y1: 14.2, line: { color: '#94a3b8', width: 1.2, dash: 'dot' } }
+      ],
+      annotations: [
+        { x: 374, y: 5.75, text: '全区平均损失率 5.49%', showarrow: false, xanchor: 'right', yanchor: 'bottom', font: { size: 11, color: '#dc2626' } },
+        { x: 374, y: 13.6, text: '右上：高负荷·高损失率 (头号攻坚)', showarrow: false, xanchor: 'right', font: { size: 11, color: '#991b1b' } },
+        { x: 32,  y: 13.6, text: '左上：中低负荷·高损失率 (开机隐患)', showarrow: false, xanchor: 'left', font: { size: 11, color: '#92400e' } },
+        { x: 374, y: 0.3,  text: '右下：高负荷·低损失率 (稳健主力)', showarrow: false, xanchor: 'right', font: { size: 11, color: '#166534' } }
+      ]
+    }, { responsive: true, displayModeBar: false });
+  }
+}
+
+// --- TAB 3 RIGHT: PM/AM Top Machines ---
+const pmTop = [...mData].filter(d => (d.pm + d.am) >= 3.0).sort((a, b) => (b.pm + b.am) - (a.pm + a.am));
+Plotly.newPlot('chart-pm', [
+  { name: '计划专项大保养 PM (232.1h)', type: 'bar', x: pmTop.map(d => d.m), y: pmTop.map(d => d.pm), marker: { color: '#6366f1' } },
+  { name: '日常维护/周检/换模 AM+CO (86.1h)', type: 'bar', x: pmTop.map(d => d.m), y: pmTop.map(d => d.am), marker: { color: '#0ea5e9' } }
+], {
+  barmode: 'stack', margin: { t: 25, l: 45, r: 15, b: 35 }, legend: { orientation: 'h', y: 1.18 },
+  yaxis: { title: '工时 (h)', gridcolor: '#eef2f6' }
+}, { responsive: true, displayModeBar: false });
+
+// --- Init All Views ---
+initWaterfallSelector();
+renderWaterfall('ALL');
+renderSunburst(false);
+renderMachineView('time');
+renderUPDTView('bar');
+</script>
+</body>
+</html>

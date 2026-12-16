@@ -1,7 +1,8 @@
 from io import StringIO
-from datetime import datetime
+from datetime import datetime, timedelta
 import requests
 import pandas as pd
+from src.reconciler import find_unterminated_campaigns
 
 
 def _get_windows_sspi_auth():
@@ -15,10 +16,7 @@ def _get_windows_sspi_auth():
 
 
 def fetch_opera_completed_orders(history_start_dt: datetime, target_end_dt: datetime, cfg: dict) -> pd.DataFrame:
-    """
-    Fetch all COMPLETE (State=4) production orders for CNTBK* lines between
-    history_start_dt and target_end_dt from OPERA SSRS, locking strictly onto ProductionCount.
-    """
+    """Fetch COMPLETE (State=4) production orders for CNTBK* lines in a specific date window."""
     opera_cfg = cfg["opera"]
     auth = _get_windows_sspi_auth()
 
@@ -48,6 +46,60 @@ def fetch_opera_completed_orders(history_start_dt: datetime, target_end_dt: date
 
     df = pd.read_csv(StringIO(raw_text))
     return parse_opera_orders_df(df, target_end_dt)
+
+
+def fetch_opera_campaigns_auto(
+    target_start_dt: datetime,
+    target_end_dt: datetime,
+    cfg: dict,
+    df_specs: pd.DataFrame = None,   
+    chunk_days: int = 15,
+    max_lookback_days: int = 90,
+    progress_cb=None,
+) -> tuple[pd.DataFrame, datetime]:
+    """
+    Automatically trace backwards in 15-day chunks until every active machine's batch
+    hits either a different product SKU or a day with no order (capped at max_lookback_days).
+    """
+    current_start = target_start_dt - timedelta(days=chunk_days)
+    min_allowed_start = target_start_dt - timedelta(days=max_lookback_days)
+
+    if progress_cb:
+        progress_cb(f"正在自动回溯 OPERA 订单 ({current_start:%Y-%m-%d} ~ {target_end_dt:%Y-%m-%d})...")
+
+    df_accum = fetch_opera_completed_orders(current_start, target_end_dt, cfg)
+    if df_accum.empty:
+        return df_accum, current_start
+
+    # 在 while 循环内调用 find_unterminated_campaigns 时把 df_specs 传进去：
+    while current_start > min_allowed_start:
+        unterminated = find_unterminated_campaigns(
+            df_accum, target_start_dt, target_end_dt, current_start, df_specs=df_specs  # <-- 传入 df_specs
+        )
+        if not unterminated:
+            break
+
+        next_start = max(min_allowed_start, current_start - timedelta(days=chunk_days))
+        # Overlap by 1 day to avoid boundary split, deduplicating by ORDER_NUMBER below
+        slice_end = current_start + timedelta(days=1)
+
+        if progress_cb:
+            progress_cb(
+                f"检测到机台 {', '.join(unterminated)} 批次超过 {(target_start_dt - current_start).days} 天仍未换单，"
+                f"自动继续向前追溯至 {next_start:%Y-%m-%d}..."
+            )
+
+        df_older = fetch_opera_completed_orders(next_start, slice_end, cfg)
+        if not df_older.empty:
+            df_accum = (
+                pd.concat([df_older, df_accum], ignore_index=True)
+                .sort_values("OPERA_QTY", ascending=False)
+                .drop_duplicates(subset=["ORDER_NUMBER"], keep="first")
+                .reset_index(drop=True)
+            )
+        current_start = next_start
+
+    return df_accum, current_start
 
 
 def parse_opera_orders_df(df: pd.DataFrame, target_end_dt: datetime = None) -> pd.DataFrame:
@@ -112,6 +164,8 @@ def parse_opera_orders_df(df: pd.DataFrame, target_end_dt: datetime = None) -> p
             MES_END_DT=("MES_END_DT", "max"),
         )
     )
+
+    df_agg = df_agg[df_agg["OPERA_QTY"] > 0].copy()
 
     if target_end_dt is not None and df_agg["MES_END_DT"].notna().any():
         df_agg = df_agg[df_agg["MES_END_DT"].isna() | (df_agg["MES_END_DT"] <= target_end_dt)].copy()
