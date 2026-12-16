@@ -16,3 +16,6 @@ output/*.csv
 # IDE settings
 .vscode/
 .idea/
+
+# Miscellaneous
+*.html
