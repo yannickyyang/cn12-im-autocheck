@@ -7,15 +7,15 @@ Automated campaign-level production volume reconciliation, physical-conservation
 ## 1. Background & Core Engineering Principles
 
 Comparing single-day MES orders against single-day SAP Goods Receipts creates severe false alarms on the shopfloor because:
-1. **Granularity Mismatch**: OPERA MES counts every demolded cycle (`Cavities × Shots`), whereas warehouse SAP Goods Receipts (`101`) occur only when a full pallet/tank (`15`, `16`, `20`, or `30` cases) is scanned via Handling Unit (HU) barcode.
+1. **Granularity Mismatch**: OPERA MES counts every demolded cycle (`Cavities × Shots`), whereas warehouse SAP Goods Receipts (`101`) occur only when a full pallet/tank (`15` or `30` cases) is scanned via Handling Unit (HU) barcode.
 2. **Midnight Open-Tank Handover**: At `24:00` daily order rollover, a partially filled tank at the machine keeps the previous day order's HU label. Night-shift output after `00:00` fills that tank and books the entire pallet into SAP on `D+1` under Day `D`'s order number.
 3. **Snowflake Sync Latency**: Curated SAP tables in Snowflake carry a `4–6 hour` batch ingestion lag.
 
 To solve these physical constraints **without shopfloor label changes and without arbitrary magic percentage/case thresholds**, this tool enforces four core mechanisms:
 
 ### 1.1 Iterative Backward Single-SKU Campaign Tracing
-- **Strict Single-SKU Reporting**: Orders are grouped strictly by `OPERA_LINE + OPERA_MATERIAL` (never merging different customer SKUs into one campaign) and sorted by actual completion timestamp (`MES_END_DT`, with a 4-hour midnight rollover grace so `00:00–03:59` closures map to Production Day `D`).
-- **Auto-Extending Lookback**: Dynamically traces backward in 15-day slices (up to 90 days) until every active campaign — and its adjacent same-mold context campaign — terminates at a SKU changeover or an orderless shutdown day.
+- **Strict Single-SKU Reporting**: Orders are grouped strictly by `OPERA_LINE + OPERA_MATERIAL` (never merging different customer SKUs into one batch) and sorted by actual completion timestamp (`MES_END_DT`, with a 4-hour midnight rollover grace so `00:00–03:59` closures map to Production Day `D`).
+- **Auto-Extending Lookback**: Dynamically traces backward in 15-day slices (up to 90 days) until every active production batch — and its adjacent same-mold context — terminates at a SKU changeover or an orderless shutdown day.
 
 ### 1.2 Midnight Snapshot Alignment (`BUDAT <= Production Day`)
 - Executed at **`09:00 ~ 10:00 AM`** (after Snowflake's 4–6h lag has fully synced), partitioning `STG_SAP_MATDOC` by `BUDAT__POSTING_DATE <= Production Day D`.
@@ -23,7 +23,7 @@ To solve these physical constraints **without shopfloor label changes and withou
 
 ### 1.3 Packaging Conversion (`IM_Master Data -> Product List`)
 - `Pieces per Case (每箱件数)` = `Third Packaging × Secondary Packaging`
-- `1-Pallet Capacity (每板箱数 P)` = `Primary Packaging` (`15`, `16`, `20`, or `30` cases)
+- `1-Pallet Capacity (每板箱数 P)` = `Primary Packaging` (`15` or `30` cases)
 
 ### 1.4 Zero-Magic-Threshold Three-Tier Decision Matrix (`🟢 / 🟡 / 🔴`)
 Let $\Delta = \text{MES Cumulative Cases} - \text{SAP Net Cumulative Cases (BUDAT} \le D\text{)}$:
